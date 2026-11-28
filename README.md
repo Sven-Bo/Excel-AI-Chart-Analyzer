@@ -2,6 +2,8 @@
 
 This tool lets you analyze selected images, charts, or shapes in Excel using OpenAI. It’s easy to use, and you’ll get insights right in your workbook.
 
+> **Updated November 2026:** OpenAI deprecated `gpt-4o`, the model used in the video, and shuts it down on January 14, 2027. `mAIObjectAnalyzer.bas` now uses `gpt-6-luna`, which also reads images and is OpenAI's listed replacement. To use another model, change the `MODEL_NAME` constant ([list of current models](https://developers.openai.com/api/docs/models)). The request now sends `max_completion_tokens` (raised to 1000, because it includes the model's reasoning) and `reasoning_effort`, and API errors now show OpenAI's error message. If the module in `Example_AI_Chart_Analyzer.xlsm` still shows `gpt-4o` in the VBA editor, delete it and import the updated `mAIObjectAnalyzer.bas`.
+
 
 
 ## Video Tutorial

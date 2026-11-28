@@ -21,14 +21,19 @@ Attribute VB_Name = "mAIObjectAnalyzer"
 ' 1) Your OpenAI API Key (Obtain at: https://platform.openai.com/api-keys )
 Const API_KEY As String = "YOUR_OPENAI_API_KEY"  ' <<=== REPLACE WITH A REAL KEY!
 
-' 2) OpenAI Model Name (e.g., gpt-4, gpt-4o, etc.)
-Const MODEL_NAME As String = "gpt-4o"
+' 2) OpenAI Model Name - change this line to use another model that accepts images.
+'    Current models: https://developers.openai.com/api/docs/models
+'    (Updated November 2026: gpt-4o is deprecated and shuts down on January 14, 2027.)
+Const MODEL_NAME As String = "gpt-6-luna"
 
 ' 3) Fallback prompt if "PromptCell" is missing or empty
 Const DEFAULT_PROMPT As String = "Provide the key insights from this image briefly."
 
-' 4) Maximum tokens for the response
-Const MAX_TOKENS As Long = 300
+' 4) Maximum tokens for the response (this includes the model's internal reasoning)
+Const MAX_TOKENS As Long = 1000
+
+' 4b) Reasoning effort: "low" is fast and inexpensive. Other options: "medium", "high"
+Const REASONING_EFFORT As String = "low"
 
 ' 5) Retry settings for clipboard operations (occasionally VBA fails to paste)
 Const MAX_RETRIES As Long = 10
@@ -274,7 +279,8 @@ Private Function SendOpenAIImageRequest(base64Image As String, _
                 """role"":""user"",""content"":[{" & _
                 """type"":""text"",""text"":""" & Replace(prompt, """", "\""") & """},{" & _
                 """type"":""image_url"",""image_url"":{""url"":""data:image/png;base64," & base64Image & """}}" & _
-                "]}],""max_tokens"":" & maxTokens & "}"
+                "]}],""max_completion_tokens"":" & maxTokens & _
+                ",""reasoning_effort"":""" & REASONING_EFFORT & """}"
     
     ' Create HTTP object and send POST
     Set http = CreateObject(XMLHTTP_PROG_ID)
@@ -289,7 +295,12 @@ Private Function SendOpenAIImageRequest(base64Image As String, _
     On Error Resume Next
     Set JSON = JsonConverter.ParseJson(response)
     If Not JSON Is Nothing Then
-        SendOpenAIImageRequest = JSON("choices")(1)("message")("content")
+        If http.Status = 200 Then
+            SendOpenAIImageRequest = JSON("choices")(1)("message")("content")
+        Else
+            ' Show the error message returned by OpenAI
+            SendOpenAIImageRequest = "OpenAI error (HTTP " & http.Status & "): " & JSON("error")("message")
+        End If
     Else
         SendOpenAIImageRequest = "No valid JSON response from OpenAI."
     End If
